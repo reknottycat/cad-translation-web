@@ -6,6 +6,7 @@ Tests simulate multiple users hitting the API concurrently, verifying
 project/task isolation, file upload isolation, and correct response handling.
 """
 
+import hashlib
 import io
 import json
 import threading
@@ -46,18 +47,37 @@ def upload_files(fixtures_dir):
     }
 
 
-def test_parallel_upload_api_isolation(client, upload_files):
+@pytest.mark.parametrize("alias", [False, True], ids=["direct", "directory-symlink"])
+def test_parallel_upload_api_isolation(client, upload_files, tmp_path, monkeypatch, alias):
     """Test that 3 concurrent uploads through the API don't mix task data."""
     from concurrent.futures import ThreadPoolExecutor
 
+    from app.services.cad_pipeline_service import cad_pipeline_service as service
+
+    root = tmp_path / "outputs"
+    root.mkdir()
+    if alias:
+        link = tmp_path / "alias"
+        try:
+            link.symlink_to(root, target_is_directory=True)
+        except (OSError, NotImplementedError) as exc:
+            pytest.skip(f"directory symlinks unavailable: {exc}")
+        monkeypatch.setattr(service.settings, "OUTPUT_DIR", str(link))
+    else:
+        monkeypatch.setattr(service.settings, "OUTPUT_DIR", str(root))
+
+    expected = {name: upload.file.getvalue() for name, upload in upload_files.items()}
+    assert len(set(expected.values())) == 3
+    start = threading.Barrier(3)
     results = {}
     errors = []
 
     def _upload(name: str, file) -> None:
         try:
+            start.wait(timeout=10)
             response = client.post(
                 "/api/cad/extract",
-                files={"file": (f"{name}.dxf", file.file, "application/octet-stream")},
+                files={"file": ("shared.dxf" if alias else f"{name}.dxf", file.file, "application/octet-stream")},
                 data={
                     "converter_backend": "dxf_only",
                     "target_language": "en",
@@ -96,6 +116,12 @@ def test_parallel_upload_api_isolation(client, upload_files):
     # Task IDs unique
     task_ids = [data["task_id"] for data in results.values()]
     assert len(set(task_ids)) == 3
+    for name, data in results.items():
+        filename = "shared.dxf" if alias else f"{name}.dxf"
+        path = root / "cad_tasks" / data["task_id"] / filename
+        saved = path.read_bytes()
+        assert hashlib.sha256(saved).digest() == hashlib.sha256(expected[name]).digest()
+        assert saved == expected[name]
 
 
 def test_concurrent_download_no_cross_leak(client, upload_files):
