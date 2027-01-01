@@ -1,5 +1,7 @@
 # CAD Translation System - CAD 图纸智能翻译系统
 
+[构建与安装 Codex、MiniMax Code、DeepSeek Harness 和 WorkBuddy 插件](docs/modern/AGENT_PLUGINS.md)。
+
 <p align="center">
   <b>基于 LLM 的 CAD 图纸批量翻译解决方案</b><br>
   DWG/DXF 转换 - 文字提取 - AI 翻译 - 智能回填
