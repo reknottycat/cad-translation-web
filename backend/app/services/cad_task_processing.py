@@ -76,7 +76,14 @@ class CadTaskProcessingMixin:
         """
         task_dir = self._task_dir(task_id)
         input_path = task_dir / safe_filename
-        if str(getattr(uploaded_file.file, "name", "")) != str(input_path):
+        source_name = getattr(uploaded_file.file, "name", "")
+        same_file = False
+        if isinstance(source_name, (str, os.PathLike)) and str(source_name):
+            try:
+                same_file = os.path.samefile(source_name, input_path)
+            except OSError:
+                same_file = Path(source_name).resolve() == input_path.resolve()
+        if not same_file:
             with input_path.open("wb") as buffer:
                 shutil.copyfileobj(uploaded_file.file, buffer)
 
