@@ -5,6 +5,10 @@ on:
       - "backend/**"
       - "requirements.txt"
       - "tests/**"
+      - "cad-translation-skill/**"
+      - "agent-harness/**"
+      - "scripts/build_agent_plugins.py"
+      - "docs/modern/AGENT_PLUGINS.md"
       - ".github/workflows/cad-upload-paths.yml"
   workflow_dispatch:
 
@@ -35,3 +39,4 @@ jobs:
           python -m pytest -q -rs tests/backend/test_upload_paths.py
           tests/backend/test_api_concurrency.py::test_parallel_upload_api_isolation
           tests/backend/test_task_id_path_safety.py
+          tests/test_agent_plugins.py

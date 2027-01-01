@@ -1,5 +1,7 @@
 # CAD Translation System
 
+[Build and install CAD plugins for Codex, MiniMax Code, DeepSeek Harness and WorkBuddy](docs/modern/AGENT_PLUGINS.md).
+
 A web-based CAD drawing translation system. It extracts text from DWG/DXF drawings, translates it in batches with LLM providers, and writes the translated text back into the drawings.
 
 This repository contains the Web application (FastAPI backend + React frontend)
